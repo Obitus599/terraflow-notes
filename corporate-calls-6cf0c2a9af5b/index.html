@@ -106,6 +106,8 @@ h1{font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.01em;margin:2
 
 .sendrow{display:flex;gap:8px;margin:8px 0 0}.sendbtn{flex:1;min-width:0;height:48px;border-radius:12px;border:0;background:var(--moon);color:var(--onyx);font-weight:600;font-size:15px;cursor:pointer}
 .leadtag{display:inline-block;margin-top:8px;font-size:12px;font-weight:600;color:var(--good);background:var(--good-soft);padding:3px 8px;border-radius:999px}
+.cnote{display:block;width:100%;box-sizing:border-box;margin-top:8px;min-height:64px;padding:10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;resize:vertical}
+.cnote:focus{outline:none;border-color:var(--line-2)}
 .sync{color:var(--quiet)}.sync.ok{color:var(--good)}.sync.wait{color:var(--meh)}
 .empty{color:var(--muted);text-align:center;padding:40px 0}
 .foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--quiet)}
@@ -267,6 +269,7 @@ function card(m) {
       <button class="st i" data-act="status" data-v="interested" aria-pressed="${status === "interested"}">Meeting</button>
       <button class="st c" data-act="status" data-v="closed" aria-pressed="${status === "closed"}">Dead number</button>
     </div>
+    <textarea class="cnote" data-note rows="2" maxlength="2000" aria-label="How the call went" placeholder="How did the call go? Who picked up, what they said, when to call back">${esc(s.note || "")}</textarea>
   </article>`;
 }
 
@@ -382,17 +385,32 @@ async function pull() {
     for (const id in server) {
       const sv = server[id], s = st(id);
       if (!pending.has(id + "|status") && sv.status !== undefined) s.status = sv.status;
+      if (!pending.has(id + "|note") && sv.note !== undefined && !(typing[id])) s.note = sv.note;
     }
     for (const id in S) {
       const s = S[id], sv = server[id] || {};
       if (BYID[id] && s.status && sv.status === undefined && !pending.has(id + "|status")) record(id, "status", s.status, true);
+      if (BYID[id] && s.note && sv.note === undefined && !pending.has(id + "|note")) record(id, "note", s.note, true);
     }
     save(); render();
   } catch(e) { setSync(); }
   flush();
 }
+const typing = {};
+const sendNote = id => { clearTimeout(typing[id]); delete typing[id]; record(id, "note", st(id).note || ""); };
+document.addEventListener("input", e => {
+  const t = e.target.closest("textarea[data-note]"); if (!t) return;
+  const id = t.closest(".card").dataset.id;
+  st(id).note = t.value; save();
+  clearTimeout(typing[id]); typing[id] = setTimeout(() => sendNote(id), 1500);
+});
+document.addEventListener("focusout", e => {
+  const t = e.target.closest("textarea[data-note]"); if (!t) return;
+  const id = t.closest(".card").dataset.id;
+  if (typing[id]) sendNote(id);
+});
 window.addEventListener("online", flush);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(); else Object.keys(typing).forEach(sendNote); });
 render();
 pull();
 </script>
