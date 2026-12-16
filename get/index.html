@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Terraflow Studio</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500,600,700&display=swap" rel="stylesheet">
+<style>
+  :root { --onyx:#0A0A0A; --moon:#FAFAFA; --ocean:#0099FF; --line:#262626; --dim:#A3A3A3; --field:#171717; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { background:var(--onyx); color:var(--moon); }
+  body { font-family:'Switzer', sans-serif; font-weight:400; min-height:100dvh; display:flex; flex-direction:column; -webkit-font-smoothing:antialiased; }
+  header, main, footer { width:100%; max-width:560px; margin:0 auto; padding:0 20px; }
+  header { padding-top:28px; display:flex; justify-content:space-between; align-items:center; min-height:52px; }
+  .mark { font-size:12px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; }
+  .mark span { color:#737373; }
+  main { flex:1; padding-top:40px; padding-bottom:48px; }
+  h1 { font-size:clamp(34px, 9vw, 52px); line-height:1.02; letter-spacing:-.035em; font-weight:600; text-wrap:balance; }
+  h2 { font-size:clamp(26px, 7vw, 36px); line-height:1.1; letter-spacing:-.025em; font-weight:600; text-wrap:balance; }
+  .promise { margin-top:18px; font-size:18px; line-height:1.45; color:#D4D4D4; font-weight:300; max-width:32em; }
+  #intro { margin-bottom:40px; }
+  .bar { height:2px; background:var(--line); margin-bottom:28px; }
+  .bar i { display:block; height:100%; width:0; background:var(--moon); transition:width .25s; }
+  .count { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:10px; }
+  .hint { margin-top:10px; font-size:15px; color:var(--dim); line-height:1.4; }
+  .opts { margin-top:24px; display:grid; gap:10px; }
+  .opt { font:inherit; font-size:17px; text-align:left; color:var(--moon); background:var(--field); border:1px solid var(--line);
+    border-radius:0; padding:16px; cursor:pointer; min-height:56px; }
+  .opt:hover, .opt:focus-visible { border-color:var(--moon); outline:none; }
+  .opt[aria-pressed=true] { border-color:var(--moon); }
+  .back { font:inherit; font-size:14px; color:var(--dim); background:none; border:0; padding:8px 0 8px 8px; cursor:pointer; }
+  .back:hover { color:var(--moon); }
+  form { margin-top:28px; display:grid; gap:14px; }
+  label { display:grid; gap:6px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  input[type=text], input[type=tel], input[type=email] {
+    font:inherit; font-size:17px; letter-spacing:0; text-transform:none; color:var(--moon); background:var(--field);
+    border:1px solid var(--line); border-radius:0; padding:14px 14px; width:100%; outline:none; }
+  input:focus { border-color:var(--moon); }
+  .tick { display:flex; gap:12px; align-items:flex-start; text-transform:none; letter-spacing:0; font-size:15px; color:#D4D4D4; line-height:1.4; margin-top:4px; }
+  .tick input { width:20px; height:20px; margin-top:1px; accent-color:var(--moon); flex:none; }
+  .fax { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  button.send, .go { font:inherit; font-size:17px; font-weight:600; background:var(--ocean); color:var(--onyx); border:0; border-radius:0;
+    padding:16px 20px; cursor:pointer; text-align:center; text-decoration:none; display:block; margin-top:8px; }
+  button[disabled] { opacity:.5; cursor:default; }
+  .err { color:var(--moon); border-left:2px solid var(--moon); padding-left:12px; font-size:15px; line-height:1.4; }
+  .err:empty { display:none; }
+  .done p { margin-top:18px; font-size:18px; line-height:1.45; color:#D4D4D4; font-weight:300; }
+  .done .go { margin-top:28px; }
+  .plain { display:block; margin-top:18px; color:var(--moon); font-size:16px; }
+  footer { padding-bottom:28px; font-size:13px; color:#737373; line-height:1.5; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><div class="mark">Terraflow<span>.Studio</span></div><button class="back" id="back" type="button" hidden>Back</button></header>
+
+<main>
+  <div id="intro" hidden>
+    <h1 id="title"></h1>
+    <p class="promise" id="promise"></p>
+  </div>
+
+  <div class="bar" id="bar" hidden><i id="fill"></i></div>
+
+  <section id="quiz" hidden>
+    <p class="count" id="count"></p>
+    <h2 id="q"></h2>
+    <p class="hint" id="hint" hidden></p>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <section id="ask" hidden>
+    <p class="count" id="count2"></p>
+    <h2>Last bit. Where do I reach you?</h2>
+    <form id="f" novalidate>
+      <label>Name<input type="text" name="name" autocomplete="name" maxlength="80" required></label>
+      <label>WhatsApp number<input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+971 5x xxx xxxx" maxlength="30" required></label>
+      <label id="siteRow" hidden>Website<input type="text" name="site" inputmode="url" autocapitalize="none" placeholder="yourbusiness.ae" maxlength="200"></label>
+      <label>Email (optional)<input type="email" name="email" autocomplete="email" maxlength="160"></label>
+      <label class="fax" aria-hidden="true">Fax<input type="text" name="fax" tabindex="-1" autocomplete="off"></label>
+      <label class="tick"><input type="checkbox" name="ok" checked><span id="optin"></span></label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="send" id="send" type="submit">Send it</button>
+    </form>
+  </section>
+
+  <section id="done" class="done" hidden>
+    <h1 id="rTitle"></h1>
+    <p id="rText"></p>
+    <a class="go" id="cal" hidden target="_blank" rel="noopener">Pick a time</a>
+    <a class="plain" id="reels" hidden href="https://www.instagram.com/terraflow.internet.explained/" target="_blank" rel="noopener">Back to the reels</a>
+    <a class="plain" id="calSoft" hidden target="_blank" rel="noopener">Rather talk now? Pick a time.</a>
+  </section>
+
+  <section id="gone" hidden>
+    <h1>This link has moved.</h1>
+    <p class="promise">Message me and I'll sort it out: <a class="plain" style="display:inline;margin:0" href="mailto:hello@terraflow.studio">hello@terraflow.studio</a></p>
+  </section>
+</main>
+
+<footer>I read these myself. You won't get a newsletter.</footer>
+
+<!-- Quiz steps and the state machine. No DOM in here, so quiz_test.ts can run it on its own.
+     The values must match QUIZ in outbound/engine-build/functions/lead-in/quiz.ts (the test checks). -->
+<script id="flow">
+var STEPS = [
+  { key: "biz", q: "What's the business?", opts: [
+    ["clinic", "Clinic or salon"], ["food", "Restaurant or café"], ["retail", "Shop or online store"],
+    ["services", "Services (real estate, consulting, that kind of thing)"], ["startup", "Startup"], ["other", "Something else"]] },
+  { key: "site", q: "Got a website?", opts: [
+    ["yes", "Yes"], ["broken", "Yes, but it's broken"], ["no", "No"]] },
+  { key: "goal", q: "What's bugging you most?", opts: [
+    ["more_leads", "Not enough enquiries"], ["looks_cheap", "It looks cheaper than we are"],
+    ["broken_slow", "It's slow or keeps breaking"], ["new_site", "I need a site built"],
+    ["just_looking", "Nothing yet. I'm just curious"]] },
+  { key: "when", q: "When do you want it sorted?", opts: [
+    ["this_month", "This month"], ["1_3_months", "In 1 to 3 months"], ["later", "Later this year"],
+    ["just_browsing", "No plans. Just browsing"]] },
+  { key: "budget", q: "Rough budget, in AED?", hint: "No wrong answer. It tells me what to suggest.", opts: [
+    ["under_5k", "Under 5k"], ["5k_15k", "5k to 15k"], ["15k_40k", "15k to 40k"], ["40k_plus", "40k+"],
+    ["not_sure", "Not sure yet"]] }
+];
+var CONTACT = STEPS.length; // the step after the last question
+var flow = {
+  start: function () { return { i: 0, a: {} }; },
+  pick: function (s, v) {
+    var step = STEPS[s.i];
+    if (!step || !step.opts.some(function (o) { return o[0] === v; })) return s;
+    var a = {}; for (var k in s.a) a[k] = s.a[k];
+    a[step.key] = v;
+    return { i: s.i + 1, a: a };
+  },
+  back: function (s) { return s.i > 0 ? { i: s.i - 1, a: s.a } : s; },
+  wantsSite: function (s) { return s.a.site !== "no"; },
+  total: STEPS.length + 1
+};
+</script>
+
+<script>
+(function () {
+  var API = "https://zyrjljjzzijtbksebxcl.supabase.co/functions/v1/lead-in";
+  var q = new URLSearchParams(location.search);
+  // The bio link has no ?k=, so it lands on the quiz offer.
+  var k = (q.get("k") || "QUIZ").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 16);
+  var opened = Date.now();
+  var $ = function (id) { return document.getElementById(id); };
+  var state = flow.start();
+
+  var WORDS = {
+    need_name: "I need a name to send it to.",
+    need_contact: "That number doesn't look right. Add the country code, like +971.",
+    need_ok: "Tick the box so I'm allowed to message you.",
+    slow_down: "That's a few tries in a row. Give it an hour, or email hello@terraflow.studio.",
+    full: "Too many requests today. Email hello@terraflow.studio and I'll pick it up.",
+    unknown_keyword: "This link has moved. Email hello@terraflow.studio."
+  };
+  var FALLBACK = "That didn't go through. Try again, or email hello@terraflow.studio.";
+
+  var RESULT = {
+    hot: ["You're a fit. Let's talk.", "Pick a time that works. I'll have read your answers before we start."],
+    warm: ["Worth a chat.", "I'll message you on WhatsApp within a working day. Quicker if you book a time now."],
+    cold: ["Got it. No pressure.", "Sounds like you're early, and that's fine. I'll still read your answers and message you on WhatsApp. The reels cover most of what breaks in the meantime."]
+  };
+
+  function only(ids) {
+    ["intro", "bar", "quiz", "ask", "done", "gone"].forEach(function (s) { $(s).hidden = ids.indexOf(s) < 0; });
+  }
+
+  function render() {
+    var n = state.i + 1;
+    $("fill").style.width = Math.round(n / flow.total * 100) + "%";
+    $("back").hidden = state.i === 0;
+    if (state.i < CONTACT) {
+      var step = STEPS[state.i];
+      only(state.i === 0 ? ["intro", "bar", "quiz"] : ["bar", "quiz"]);
+      $("count").textContent = n + " of " + flow.total;
+      $("q").textContent = step.q;
+      $("hint").textContent = step.hint || ""; $("hint").hidden = !step.hint;
+      $("opts").textContent = "";
+      step.opts.forEach(function (o) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "opt"; b.textContent = o[1];
+        b.setAttribute("aria-pressed", String(state.a[step.key] === o[0]));
+        b.onclick = function () { state = flow.pick(state, o[0]); render(); };
+        $("opts").appendChild(b);
+      });
+    } else {
+      only(["bar", "ask"]);
+      $("count2").textContent = n + " of " + flow.total;
+      $("siteRow").hidden = !flow.wantsSite(state);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  $("back").onclick = function () { state = flow.back(state); render(); };
+
+  fetch(API + "?k=" + k).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (o) {
+    $("title").textContent = o.title;
+    $("promise").textContent = o.promise;
+    $("optin").textContent = o.optin;
+    document.title = o.title + " · Terraflow Studio";
+    render();
+  }).catch(function () { only(["gone"]); });
+
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, btn = $("send");
+    $("err").textContent = "";
+    btn.disabled = true; btn.textContent = "Sending";
+    var body = {
+      k: k, name: f.name.value, phone: f.phone.value, email: f.email.value,
+      site: flow.wantsSite(state) ? f.site.value : "", quiz: state.a,
+      fax: f.fax.value, ok: f.ok.checked, t: Date.now() - opened,
+      page: location.pathname + (q.get("s") ? "?s=" + q.get("s").slice(0, 40) : "")
+    };
+    fetch(API, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw d;
+        var tier = RESULT[d.tier] ? d.tier : "warm";
+        $("rTitle").textContent = RESULT[tier][0];
+        $("rText").textContent = RESULT[tier][1];
+        if (d.cal) {
+          var u = new URL(d.cal);
+          u.searchParams.set("name", f.name.value.trim());
+          if (f.email.value.trim()) u.searchParams.set("email", f.email.value.trim());
+          if (d.ref) u.searchParams.set("metadata[lead]", d.ref);
+          var cal = tier === "cold" ? $("calSoft") : $("cal");
+          cal.href = u.toString(); cal.hidden = false;
+        }
+        $("reels").hidden = tier !== "cold";
+        $("back").hidden = true;
+        only(["done"]);
+        window.scrollTo(0, 0);
+      })
+      .catch(function (d) {
+        $("err").textContent = (d && WORDS[d.error]) || FALLBACK;
+        btn.disabled = false; btn.textContent = "Send it";
+      });
+  });
+})();
+</script>
+</body>
+</html>
