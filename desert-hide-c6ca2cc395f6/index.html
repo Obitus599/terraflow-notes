@@ -163,7 +163,7 @@ go();
 }
 </script><script>
 /* Visit counter. Tells Terraflow when this page is read and whether either offer is clicked.
-   No cookies, nothing stored on your device. Opening any page once with ?me in the address
+   No cookies. The script after this one records clicks and changed numbers. Opening any page once with ?me in the address
    marks that browser as Terraflow's own, and it is never counted again. */
 (function () {
   try {
@@ -176,6 +176,7 @@ go();
   var visit = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(10)), function (b) {
     return ("0" + b.toString(16)).slice(-2);
   }).join("");
+  window.tfVisit = visit;
   var secs = 0, scroll = 0, on = document.visibilityState === "visible", since = Date.now();
   function tick() { var now = Date.now(); if (on) secs += (now - since) / 1000; since = now; }
   function reach() {
@@ -202,6 +203,46 @@ go();
   });
   reach();
   send("load");
+})();
+</script>
+<script>
+/* Records what is clicked, which numbers are changed and which sections are seen. Runs only when the
+   visit counter above does, so Terraflow's own browsers (?me) are never recorded. */
+(function () {
+  var visit = window.tfVisit;
+  if (!visit) return;
+  var URL_ = "https://zyrjljjzzijtbksebxcl.supabase.co/functions/v1/notes-event";
+  var slug = location.pathname.split("/").filter(Boolean)[0] || "", q = [], busy = false, charted = false;
+  var text = function (e) { return (e ? e.textContent : "").replace(/\s+/g, " ").trim().slice(0, 80); };
+  function add(kind, what, value) {
+    var r = document.getElementById("p12");
+    if (q.length < 300) q.push({ at: Date.now(), kind: kind, what: what || "page", value: value, result: r ? r.textContent : "" });
+  }
+  function flush() {
+    if (busy || !q.length) return;
+    var batch = q.splice(0, 50); busy = true;
+    fetch(URL_, { method: "POST", keepalive: true, headers: { "content-type": "text/plain" }, body: JSON.stringify({ slug: slug, visit: visit, now: Date.now(), events: batch }) })
+      .then(function (r) { if (r.status === 409 || r.status >= 500) throw 0; })
+      .catch(function () { q = batch.concat(q).slice(0, 300); })
+      .then(function () { busy = false; });
+  }
+  function name(i) { return i.getAttribute("aria-label") || text(i.labels && i.labels[0] && (i.labels[0].firstChild.nodeType === 3 ? i.labels[0].firstChild : i.labels[0])) || i.id; }
+  document.addEventListener("click", function (e) {
+    var t = e.target, c = t.closest("button,summary,a,input"), box = t.closest("section,fieldset,details,header");
+    if (!c && t.closest("label")) return; // the browser fires a second click on the box itself
+    add("click", c ? (c.tagName === "INPUT" ? name(c) : text(c)) : text(box && box.querySelector("h1,h2,legend,summary")), c ? c.tagName.toLowerCase() : "area");
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.tagName === "INPUT") add("change", name(e.target), e.target.type === "checkbox" ? (e.target.checked ? "on" : "off") : e.target.value);
+  });
+  var ch = document.getElementById("ch");
+  if (ch) ch.addEventListener("pointermove", function () { if (!charted) { charted = true; add("chart", "Running total chart"); } });
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); add("section", text(e.target)); } }); }, { threshold: 1 });
+    document.querySelectorAll("h2,legend").forEach(function (h) { io.observe(h); });
+  }
+  setInterval(flush, 4000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flush(); });
 })();
 </script>
 </body></html>
